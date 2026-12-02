@@ -163,20 +163,39 @@ function pcMintaInvoice(){
 function pcTerapkanState(s){
   if(!s) return;
   var pend = pcLsBaca('pc_pending_pesanan');
-  pcLsTulis('pc_products_extra', s.products_extra || []);
-  pcLsTulis('pc_products_deleted', s.products_deleted || []);
-  pcLsTulis('pc_kategori', s.kategori || []);
-  var pesanan = (s.pesanan || []).slice();
-  pend.forEach(function(o){ if(!pesanan.some(function(x){ return x.no === o.no; })) pesanan.push(o); });
-  pcLsTulis('pc_pesanan', pesanan);
-  pcLsTulis('pc_orders', s.orders || []);
+  var srvExtra = s.products_extra || [], srvDel = s.products_deleted || [];
+  var srvKat = s.kategori || [], srvOrd = s.orders || [], srvPes = s.pesanan || [];
+  function gabung(listSrv, listLok, kunci){
+    var out = listSrv.slice();
+    listLok.forEach(function(it){ var ada = false; out.forEach(function(x){ if(x[kunci] === it[kunci]) ada = true; }); if(!ada) out.push(it); });
+    return out;
+  }
+  var delGab = srvDel.slice();
+  pcLsBaca('pc_products_deleted').forEach(function(id){ if(delGab.indexOf(id) < 0) delGab.push(id); });
+  var extraGab = gabung(srvExtra, pcLsBaca('pc_products_extra'), 'id').filter(function(p){ return delGab.indexOf(p.id) < 0; });
+  var katGab = gabung(srvKat, pcLsBaca('pc_kategori'), 'slug');
+  var ordGab = gabung(srvOrd, pcLsBaca('pc_orders'), 'id');
+  var pesGab = gabung(srvPes, pcLsBaca('pc_pesanan'), 'no');
+  pend.forEach(function(o){ if(!pesGab.some(function(x){ return x.no === o.no; })) pesGab.push(o); });
   var inv = Math.max(parseInt(localStorage.getItem('pc_invoice_no') || '0', 10) || 0, s.invoice_no || 0);
+  pcLsTulis('pc_products_extra', extraGab);
+  pcLsTulis('pc_products_deleted', delGab);
+  pcLsTulis('pc_kategori', katGab);
+  pcLsTulis('pc_pesanan', pesGab);
+  pcLsTulis('pc_orders', ordGab);
   localStorage.setItem('pc_invoice_no', String(inv));
-  window.PRODUK = (window.PRODUK_DASAR || []).filter(function(p){ return (s.products_deleted || []).indexOf(p.id) < 0; }).concat(s.products_extra || []);
+  window.PRODUK = (window.PRODUK_DASAR || []).filter(function(p){ return delGab.indexOf(p.id) < 0; }).concat(extraGab);
   if(window.tambahChipKategori) window.tambahChipKategori();
   if(window.renderDinamis) window.renderDinamis();
   if(typeof renderAdmin === 'function'){ var db = document.getElementById('dashBox'); if(db && db.style.display !== 'none') renderAdmin(); }
   perbaruiKeranjang();
+  var adaSumbangan = extraGab.length !== srvExtra.length || delGab.length !== srvDel.length ||
+    katGab.length !== srvKat.length || ordGab.length !== srvOrd.length ||
+    pesGab.length !== srvPes.length || inv > (s.invoice_no || 0);
+  if(adaSumbangan){
+    var gab = { products_extra: extraGab, products_deleted: delGab, kategori: katGab, pesanan: pesGab, orders: ordGab, invoice_no: inv };
+    pcTulisServer(gab).then(function(r){ if(r && r.ok) PC_SERVER = gab; });
+  }
 }
 function pcDorongTertunda(){
   var pend = pcLsBaca('pc_pending_pesanan');
@@ -189,6 +208,7 @@ function pcDorongTertunda(){
     var lokalOrd = pcLsBaca('pc_orders');
     pendOrd.forEach(function(id){ var o = null; lokalOrd.forEach(function(x){ if(x.id === id) o = x; }); if(o && !s.orders.some(function(x){ return x.id === id; })){ s.orders.push(o); berubah = true; } });
     if(!berubah){ localStorage.removeItem('pc_pending_pesanan'); localStorage.removeItem('pc_pending_orders'); return; }
+    s.invoice_no = Math.max(s.invoice_no || 0, parseInt(localStorage.getItem('pc_invoice_no') || '0', 10) || 0);
     return pcTulisServer(s).then(function(r){ if(r && r.ok){ localStorage.removeItem('pc_pending_pesanan'); localStorage.removeItem('pc_pending_orders'); } });
   });
 }
@@ -286,7 +306,7 @@ async function kirimPesananWA(){
       var daftarSrv = (s.pesanan || []).slice();
       if(!daftarSrv.some(function(o){ return o.no === noInv; })) daftarSrv.push(order);
       s.pesanan = daftarSrv;
-      s.invoice_no = Math.max(s.invoice_no || 0, inv.n);
+      s.invoice_no = Math.max(s.invoice_no || 0, inv.n, parseInt(localStorage.getItem('pc_invoice_no') || '0', 10) || 0);
       var r = await pcTulisServer(s);
       okServer = !!(r && r.ok);
       if(okServer) PC_SERVER = s;
