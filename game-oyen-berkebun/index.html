@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Oyen Berkebun — Game Kebun Kucing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #14263d;
+    color: #ffffff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  header { text-align: center; margin-bottom: 10px; }
+  header h1 { font-size: 28px; color: #ffb347; letter-spacing: .5px; }
+  header p { font-size: 14px; color: #8fb4d9; margin-top: 2px; }
+  .hud {
+    display: flex; justify-content: space-between; gap: 8px;
+    background: #1e3a5c; border: 2px solid #8fb4d9; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .hud .stat { text-align: center; flex: 1; }
+  .hud .label { font-size: 11px; color: #8fb4d9; text-transform: uppercase; letter-spacing: 1px; }
+  .hud .value { font-size: 22px; font-weight: 700; color: #ffffff; }
+  .hud .value.warn { color: #ff6b6b; }
+  .seeds {
+    display: flex; gap: 8px; margin-bottom: 10px;
+  }
+  .seed-btn {
+    flex: 1; background: #ffffff; color: #14263d; border: 3px solid transparent;
+    border-radius: 12px; padding: 8px 4px; cursor: pointer; font-family: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .seed-btn .emoji { font-size: 26px; line-height: 1; }
+  .seed-btn .name { font-size: 13px; font-weight: 700; }
+  .seed-btn .info { font-size: 11px; color: #4a6b8a; }
+  .seed-btn.selected { border-color: #ff8c1a; background: #fff3e0; }
+  .seed-btn:disabled { opacity: .45; cursor: default; }
+  .garden {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 10px;
+  }
+  .plot {
+    aspect-ratio: 1; border-radius: 12px; cursor: pointer;
+    background: #6b4a2b; border: 2px solid #4a3018;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 30px; position: relative; user-select: none;
+    transition: transform .08s ease;
+  }
+  .plot:active { transform: scale(.95); }
+  .plot.empty { background: #7a5a35; }
+  .plot.growing { background: #4d7c3a; border-color: #2f5426; }
+  .plot.ready { background: #3f8f3a; border-color: #ffb347; animation: glow 1s infinite alternate; }
+  .plot .bar {
+    position: absolute; left: 6px; right: 6px; bottom: 5px; height: 6px;
+    background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden;
+  }
+  .plot .bar i { display: block; height: 100%; background: #8fb4d9; width: 0%; }
+  .plot .tag { font-size: 10px; color: #ffffff; opacity: .85; margin-top: 2px; }
+  .plot .water { position: absolute; top: 4px; right: 6px; font-size: 14px; }
+  @keyframes glow { from { box-shadow: 0 0 0 0 rgba(255,179,71,.0); } to { box-shadow: 0 0 12px 3px rgba(255,179,71,.55); } }
+  .actions { display: flex; gap: 8px; margin-bottom: 10px; }
+  .btn {
+    flex: 1; padding: 12px; border: none; border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-size: 16px; font-weight: 700;
+  }
+  .btn-primary { background: #ff8c1a; color: #ffffff; }
+  .btn-secondary { background: #8fb4d9; color: #14263d; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .howto {
+    background: #1e3a5c; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    font-size: 14px; line-height: 1.6; color: #d6e6f5;
+  }
+  .howto h2 { font-size: 15px; color: #ffb347; margin-bottom: 6px; }
+  .howto li { margin-left: 18px; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(20,38,61,.92);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .overlay .card {
+    background: #ffffff; color: #14263d; border-radius: 16px; padding: 24px;
+    text-align: center; max-width: 360px; width: 100%;
+  }
+  .overlay .card h2 { font-size: 24px; margin-bottom: 8px; }
+  .overlay .card p { font-size: 16px; margin-bottom: 6px; }
+  .overlay .card .big { font-size: 20px; font-weight: 700; color: #ff8c1a; }
+  .overlay .card .btn { margin-top: 14px; width: 100%; }
+  footer { text-align: center; font-size: 12px; color: #8fb4d9; padding: 6px 0 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🐱 Oyen Berkebun</h1>
+    <p>Tanam, siram, dan panen bersama Oyen!</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="label">Skor</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Level</div><div class="value" id="level">1</div></div>
+    <div class="stat"><div class="label">Waktu</div><div class="value" id="time">90</div></div>
+  </div>
+
+  <div class="seeds" id="seeds"></div>
+  <div class="garden" id="garden"></div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="startBtn">▶ Mulai Bermain</button>
+    <button class="btn btn-secondary" id="restartBtn" disabled>↻ Ulangi</button>
+  </div>
+
+  <div class="howto">
+    <h2>📖 Cara Main</h2>
+    <ol>
+      <li>Pilih bibit di atas (wortel, tomat, atau labu).</li>
+      <li>Ketuk petak kosong untuk menanam bibit.</li>
+      <li>Ketuk tanaman yang sedang tumbuh untuk <b>menyiram</b> 💧 — siraman mempercepat tumbuh.</li>
+      <li>Ketuk tanaman yang sudah matang (berkilau ✨) untuk <b>panen</b> dan dapatkan poin.</li>
+      <li>Waktu bermain 90 detik. Setiap 100 poin, level naik dan tanaman tumbuh lebih cepat!</li>
+    </ol>
+  </div>
+
+  <footer>Oyen Berkebun — game kebun santai untuk semua umur.<br>Kebijakan refund mengikuti Syarat & Ketentuan toko (toko.digipus-ai.my.id/syarat.html); pesanan dan pertanyaan via email digipus.ai@atomicmail.io.</footer>
+</div>
+
+<div class="overlay" id="endOverlay">
+  <div class="card">
+    <h2 id="endTitle">⏰ Waktu Habis!</h2>
+    <p>🐱 Oyen berhasil memanen kebunnya!</p>
+    <p>Skor akhir: <span class="big" id="finalScore">0</span></p>
+    <p>Level tercapai: <span class="big" id="finalLevel">1</span></p>
+    <p id="endNote"></p>
+    <button class="btn btn-primary" id="againBtn">🔄 Main Lagi</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ---------- Data ----------
+var SEEDS = {
+  wortel: { name: "Wortel", emoji: "🥕", sprout: "🌱", growMs: 8000,  points: 10 },
+  tomat:  { name: "Tomat",  emoji: "🍅", sprout: "🌱", growMs: 12000, points: 20 },
+  labu:   { name: "Labu",   emoji: "🎃", sprout: "🌱", growMs: 18000, points: 35 }
+};
+var GAME_SECONDS = 90;
+var POINTS_PER_LEVEL = 100;
+var GRID_SIZE = 16;
+
+// ---------- State ----------
+var state = {
+  playing: false,
+  score: 0,
+  level: 1,
+  timeLeft: GAME_SECONDS,
+  selectedSeed: "wortel",
+  plots: [],
+  timerId: null,
+  tickId: null
+};
+
+function newPlot() {
+  return { seed: null, plantedAt: 0, growMs: 0, watered: 0, ready: false };
+}
+function resetPlots() {
+  state.plots = [];
+  for (var i = 0; i < GRID_SIZE; i++) state.plots.push(newPlot());
+}
+function growTimeFor(seedKey) {
+  // Tiap level naik, waktu tumbuh 10% lebih cepat (minimal 40% dari waktu dasar).
+  var factor = Math.max(0.4, 1 - 0.1 * (state.level - 1));
+  return Math.round(SEEDS[seedKey].growMs * factor);
+}
+
+// ---------- Suara (WebAudio, opsional) ----------
+var audioCtx = null;
+function beep(freq, dur) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* suara opsional, abaikan bila tidak tersedia */ }
+}
+
+// ---------- Render ----------
+var gardenEl = document.getElementById("garden");
+var seedsEl = document.getElementById("seeds");
+
+function buildGarden() {
+  gardenEl.innerHTML = "";
+  for (var i = 0; i < GRID_SIZE; i++) {
+    var d = document.createElement("div");
+    d.className = "plot empty";
+    d.dataset.index = i;
+    d.addEventListener("click", onPlotClick);
+    gardenEl.appendChild(d);
+  }
+}
+
+function buildSeedButtons() {
+  seedsEl.innerHTML = "";
+  Object.keys(SEEDS).forEach(function (key) {
+    var s = SEEDS[key];
+    var b = document.createElement("button");
+    b.className = "seed-btn" + (state.selectedSeed === key ? " selected" : "");
+    b.dataset.seed = key;
+    b.innerHTML =
+      '<span class="emoji">' + s.emoji + '</span>' +
+      '<span class="name">' + s.name + '</span>' +
+      '<span class="info">' + s.points + ' poin • ' + (s.growMs / 1000) + ' dtk</span>';
+    b.addEventListener("click", function () {
+      state.selectedSeed = key;
+      buildSeedButtons();
+      beep(500, 0.08);
+    });
+    seedsEl.appendChild(b);
+  });
+}
+
+function plotProgress(p) {
+  if (!p.seed) return 0;
+  var elapsed = Date.now() - p.plantedAt;
+  return Math.min(1, elapsed / p.growMs);
+}
+
+function renderPlots() {
+  var now = Date.now();
+  for (var i = 0; i < GRID_SIZE; i++) {
+    var p = state.plots[i];
+    var el = gardenEl.children[i];
+    if (!el) continue;
+    if (!p.seed) {
+      el.className = "plot empty";
+      el.innerHTML = '<span style="opacity:.35">🟫</span>';
+      continue;
+    }
+    var progress = plotProgress(p);
+    if (progress >= 1 && !p.ready) { p.ready = true; beep(880, 0.15); }
+    var s = SEEDS[p.seed];
+    if (p.ready) {
+      el.className = "plot ready";
+      el.innerHTML = '<span>' + s.emoji + '</span><span class="tag">Siap panen!</span>';
+    } else {
+      el.className = "plot growing";
+      var icon = progress < 0.35 ? s.sprout : "🌿";
+      el.innerHTML =
+        '<span>' + icon + '</span>' +
+        '<span class="tag">' + s.name + '</span>' +
+        (p.watered > 0 ? '<span class="water">💧</span>' : '') +
+        '<span class="bar"><i style="width:' + Math.round(progress * 100) + '%"></i></span>';
+    }
+  }
+}
+
+function renderHud() {
+  document.getElementById("score").textContent = state.score;
+  document.getElementById("level").textContent = state.level;
+  var t = document.getElementById("time");
+  t.textContent = state.timeLeft;
+  t.classList.toggle("warn", state.timeLeft <= 10 && state.playing);
+}
+
+// ---------- Aksi pemain ----------
+function onPlotClick(e) {
+  if (!state.playing) return;
+  var i = parseInt(e.currentTarget.dataset.index, 10);
+  var p = state.plots[i];
+  if (!p.seed) {
+    // Tanam
+    p.seed = state.selectedSeed;
+    p.growMs = growTimeFor(state.selectedSeed);
+    p.plantedAt = Date.now();
+    p.watered = 0;
+    p.ready = false;
+    beep(440, 0.1);
+  } else if (p.ready) {
+    // Panen
+    var pts = SEEDS[p.seed].points;
+    state.score += pts;
+    var newLevel = Math.floor(state.score / POINTS_PER_LEVEL) + 1;
+    if (newLevel > state.level) {
+      state.level = newLevel;
+      beep(990, 0.25);
+    } else {
+      beep(660, 0.12);
+    }
+    state.plots[i] = newPlot();
+  } else {
+    // Siram: potong 30% sisa waktu tumbuh (maks 3 kali per tanaman)
+    if (p.watered >= 3) return;
+    var remaining = p.growMs - (Date.now() - p.plantedAt);
+    p.growMs = p.growMs - Math.round(remaining * 0.3);
+    p.watered++;
+    beep(550, 0.1);
+  }
+  renderPlots();
+  renderHud();
+}
+
+// ---------- Alur permainan ----------
+function startGame() {
+  resetPlots();
+  state.score = 0;
+  state.level = 1;
+  state.timeLeft = GAME_SECONDS;
+  state.playing = true;
+  document.getElementById("endOverlay").classList.remove("show");
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("restartBtn").disabled = false;
+  document.querySelectorAll(".seed-btn").forEach(function (b) { b.disabled = false; });
+  clearInterval(state.timerId);
+  clearInterval(state.tickId);
+  state.timerId = setInterval(function () {
+    state.timeLeft--;
+    renderHud();
+    if (state.timeLeft <= 0) endGame();
+  }, 1000);
+  state.tickId = setInterval(renderPlots, 200);
+  buildSeedButtons();
+  buildGarden();
+  renderPlots();
+  renderHud();
+  beep(523, 0.15);
+}
+
+function endGame() {
+  state.playing = false;
+  clearInterval(state.timerId);
+  clearInterval(state.tickId);
+  document.getElementById("startBtn").disabled = false;
+  document.getElementById("restartBtn").disabled = false;
+  document.getElementById("finalScore").textContent = state.score;
+  document.getElementById("finalLevel").textContent = state.level;
+  var note = document.getElementById("endNote");
+  if (state.score >= 300) note.textContent = "Luar biasa! Oyen jadi petani hebat! 🏆";
+  else if (state.score >= 150) note.textContent = "Bagus sekali! Kebun Oyen subur! 🌻";
+  else if (state.score >= 50) note.textContent = "Usaha yang bagus, coba lagi yuk! 🌱";
+  else note.textContent = "Ayo coba lagi, kebun Oyen menunggumu! 🐱";
+  document.getElementById("endTitle").textContent = "⏰ Waktu Habis!";
+  document.getElementById("endOverlay").classList.add("show");
+}
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("restartBtn").addEventListener("click", startGame);
+document.getElementById("againBtn").addEventListener("click", startGame);
+
+// ---------- Init ----------
+resetPlots();
+buildGarden();
+buildSeedButtons();
+renderPlots();
+renderHud();
+document.querySelectorAll(".seed-btn").forEach(function (b) { b.disabled = true; });
+</script>
+</body>
+</html>

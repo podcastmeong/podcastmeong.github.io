@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Booking Salon Hewan Kiki</title>
+<meta name="description" content="Aplikasi booking salon hewan: pilih layanan, groomer, tanggal dan jam, simpan booking di perangkat.">
+<style>
+  :root{--navy:#14263d;--soft:#8fb4d9;--orange:#f59e0b;--bg:#f4f7fb;--card:#fff;--text:#1e2a38;--muted:#5b6b7d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:16px 20px}
+  header h1{font-size:21px} header h1 span{color:var(--orange)}
+  header p{color:#cfe0f0;font-size:14px}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid #dbe4ee;border-radius:12px;padding:14px}
+  .stat b{font-size:24px;color:var(--navy);display:block}
+  .stat span{font-size:13px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid #dbe4ee;border-radius:14px;padding:20px}
+  .card h2{font-size:18px;color:var(--navy);margin-bottom:12px}
+  label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #c6d3e0;border-radius:8px;font-size:15px;font-family:inherit}
+  .layanan{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pilihan{border:2px solid #dbe4ee;border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;text-align:left;font-family:inherit}
+  .pilihan:hover{border-color:var(--soft)}
+  .pilihan.aktif{border-color:var(--orange);background:#fff8ea}
+  .pilihan b{display:block;font-size:15px}
+  .pilihan span{font-size:13px;color:var(--muted)}
+  .jam{display:flex;flex-wrap:wrap;gap:8px}
+  .jam button{padding:8px 14px;border:2px solid #dbe4ee;background:#fff;border-radius:20px;cursor:pointer;font-size:14px;font-family:inherit}
+  .jam button.aktif{border-color:var(--orange);background:#fff8ea;font-weight:700}
+  .btn{background:var(--orange);color:#231600;font-weight:700;padding:12px 22px;border-radius:10px;border:0;cursor:pointer;font-size:15px;margin-top:16px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#e8eef4;color:var(--navy);padding:8px 14px;font-size:13px;margin-top:0}
+  #ringkasan{background:#eef6ee;border:1px solid #bcd8bc;border-radius:10px;padding:14px;margin-top:14px;display:none}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3e9f0;vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase}
+  .kosong{color:var(--muted);font-size:14px}
+  .demo-note{background:#fff7e6;border:1px solid #f0d48a;color:#6b4e00;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:18px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header><h1>🐾 Booking <span>Salon Hewan Kiki</span></h1><p>Booking grooming kucing &amp; anjing — pilih layanan, groomer, dan jadwal. Data tersimpan di perangkat Anda.</p></header>
+<main class="wrap">
+  <div class="demo-note">Harga Rupiah adalah contoh untuk demo ini. Booking tersimpan di localStorage perangkat — bukan server.</div>
+  <div class="stats">
+    <div class="stat"><b id="stTotal">0</b><span>Total booking tersimpan</span></div>
+    <div class="stat"><b id="stHariIni">0</b><span>Booking hari ini</span></div>
+    <div class="stat"><b id="stOmzet">Rp0</b><span>Estimasi nilai booking</span></div>
+  </div>
+  <div class="grid">
+    <section class="card">
+      <h2>Buat Booking Baru</h2>
+      <label>Layanan</label>
+      <div class="layanan" id="daftarLayanan"></div>
+      <label for="groomer">Groomer</label>
+      <select id="groomer"><option value="Kiki (senior)">Kiki — senior, semua ras</option><option value="Momo (junior)">Momo — junior, kucing &amp; anjing kecil</option><option value="Siapa saja yang tersedia">Siapa saja yang tersedia</option></select>
+      <label for="tanggal">Tanggal</label>
+      <input id="tanggal" type="date">
+      <label>Jam</label>
+      <div class="jam" id="daftarJam"></div>
+      <label for="namaPemilik">Nama pemilik</label>
+      <input id="namaPemilik" placeholder="Contoh: Sari">
+      <label for="namaHewan">Nama hewan</label>
+      <input id="namaHewan" placeholder="Contoh: Oyen">
+      <label for="jenisHewan">Jenis hewan</label>
+      <select id="jenisHewan"><option>Kucing</option><option>Anjing</option><option>Kelinci</option><option>Lainnya</option></select>
+      <label for="catatan">Catatan (opsional)</label>
+      <textarea id="catatan" rows="2" placeholder="Contoh: Oyen takut suara pengering"></textarea>
+      <button class="btn" id="btnSimpan" type="button">Simpan Booking</button>
+      <div id="ringkasan" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>Daftar Booking</h2>
+      <div id="daftarBooking"><p class="kosong">Belum ada booking tersimpan.</p></div>
+      <p style="margin-top:14px"><button class="btn ghost" id="btnHapusSemua" type="button">Hapus semua booking</button></p>
+      <h2 style="margin-top:24px">Cara pakai</h2>
+      <ol style="font-size:14px;color:var(--muted);padding-left:20px">
+        <li>Pilih layanan, groomer, tanggal, dan jam.</li>
+        <li>Isi nama pemilik dan nama hewan, lalu simpan.</li>
+        <li>Booking tersimpan di perangkat dan bisa dibatalkan dari daftar.</li>
+        <li>Untuk dipakai toko sungguhan, hubungkan ke WhatsApp atau sistem kasir toko.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<footer>Aplikasi Booking Salon Hewan Kiki<br>Kebijakan refund mengikuti Syarat & Ketentuan toko (toko.digipus-ai.my.id/syarat.html); pesanan dan pertanyaan via email digipus.ai@atomicmail.io.</footer>
+<script>
+(function(){
+  var LAYANAN=[
+    {nama:'Mandi Dasar',harga:75000,durasi:'45 mnt',untuk:'Kucing & anjing kecil'},
+    {nama:'Grooming Lengkap',harga:150000,durasi:'90 mnt',untuk:'Kucing & anjing'},
+    {nama:'Potong Bulu Ras',harga:200000,durasi:'120 mnt',untuk:'Anjing ras'},
+    {nama:'Mandi Kutu & Jamur',harga:120000,durasi:'60 mnt',untuk:'Perawatan khusus'},
+    {nama:'Potong Kuku Saja',harga:40000,durasi:'20 mnt',untuk:'Kucing & anjing'},
+    {nama:'Spa & Aromaterapi',harga:180000,durasi:'90 mnt',untuk:'Hewan senior / sensitif'}
+  ];
+  var JAM=['09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00'];
+  var KUNCI='kiki-salon-bookings-v1';
+  var layananTerpilih=LAYANAN[1], jamTerpilih='10:00';
+  var elLayanan=document.getElementById('daftarLayanan');
+  var elJam=document.getElementById('daftarJam');
+  var box=document.getElementById('ringkasan');
+
+  LAYANAN.forEach(function(l,i){
+    var b=document.createElement('button');
+    b.type='button'; b.className='pilihan'+(i===1?' aktif':'');
+    b.innerHTML='<b>'+l.nama+'</b><span>Rp'+l.harga.toLocaleString('id-ID')+' • '+l.durasi+' • '+l.untuk+'</span>';
+    b.addEventListener('click',function(){layananTerpilih=l;
+      elLayanan.querySelectorAll('.pilihan').forEach(function(x){x.classList.remove('aktif');});
+      b.classList.add('aktif');});
+    elLayanan.appendChild(b);
+  });
+  JAM.forEach(function(j){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=j; if(j==='10:00')b.classList.add('aktif');
+    b.addEventListener('click',function(){jamTerpilih=j;
+      elJam.querySelectorAll('button').forEach(function(x){x.classList.remove('aktif');});
+      b.classList.add('aktif');});
+    elJam.appendChild(b);
+  });
+
+  function muat(){try{return JSON.parse(localStorage.getItem(KUNCI))||[];}catch(e){return[];}}
+  function simpanSemua(arr){localStorage.setItem(KUNCI,JSON.stringify(arr));}
+  function rupiah(n){return 'Rp'+n.toLocaleString('id-ID');}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  function render(){
+    var arr=muat();
+    var hariIni=new Date().toISOString().slice(0,10);
+    var total=arr.length;
+    var hariIniJml=arr.filter(function(b){return b.tanggal===hariIni;}).length;
+    var omzet=arr.reduce(function(s,b){return s+(b.harga||0);},0);
+    document.getElementById('stTotal').textContent=total;
+    document.getElementById('stHariIni').textContent=hariIniJml;
+    document.getElementById('stOmzet').textContent=rupiah(omzet);
+    var wadah=document.getElementById('daftarBooking');
+    if(!arr.length){wadah.innerHTML='<p class="kosong">Belum ada booking tersimpan.</p>';return;}
+    var html='<table><tr><th>Jadwal</th><th>Hewan / Layanan</th><th></th></tr>';
+    arr.forEach(function(b,i){
+      var t=new Date(b.tanggal+'T00:00:00');
+      var tgl=t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+      html+='<tr><td>'+esc(tgl)+'<br>'+esc(b.jam)+'</td><td><strong>'+esc(b.namaHewan)+' ('+esc(b.jenisHewan)+')</strong><br>'+esc(b.layanan)+' — '+rupiah(b.harga)+'<br><span style="color:#5b6b7d">'+esc(b.namaPemilik)+' • '+esc(b.groomer)+'</span></td>'
+        +'<td><button class="btn ghost" type="button" data-batal="'+i+'">Batalkan</button></td></tr>';
+    });
+    html+='</table>';
+    wadah.innerHTML=html;
+    wadah.querySelectorAll('[data-batal]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var a=muat(); a.splice(Number(btn.getAttribute('data-batal')),1); simpanSemua(a); render();
+      });
+    });
+  }
+
+  document.getElementById('btnSimpan').addEventListener('click',function(){
+    var tanggal=document.getElementById('tanggal').value;
+    var namaPemilik=document.getElementById('namaPemilik').value.trim();
+    var namaHewan=document.getElementById('namaHewan').value.trim();
+    if(!tanggal||!namaPemilik||!namaHewan){
+      box.style.display='block';
+      box.innerHTML='<strong>Lengkapi dulu:</strong> tanggal, nama pemilik, dan nama hewan wajib diisi.';
+      return;
+    }
+    var b={layanan:layananTerpilih.nama,harga:layananTerpilih.harga,durasi:layananTerpilih.durasi,
+      groomer:document.getElementById('groomer').value,tanggal:tanggal,jam:jamTerpilih,
+      namaPemilik:namaPemilik,namaHewan:namaHewan,jenisHewan:document.getElementById('jenisHewan').value,
+      catatan:document.getElementById('catatan').value.trim(),dibuat:new Date().toISOString()};
+    var arr=muat(); arr.push(b); simpanSemua(arr); render();
+    var t=new Date(tanggal+'T00:00:00');
+    box.style.display='block';
+    box.innerHTML='<strong>Booking tersimpan.</strong><br>'+esc(namaHewan)+' ('+esc(b.jenisHewan)+') — '+esc(b.layanan)+' '+rupiah(b.harga)
+      +'<br>'+t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' pukul '+esc(jamTerpilih)+' • Groomer: '+esc(b.groomer)+'.';
+  });
+  document.getElementById('btnHapusSemua').addEventListener('click',function(){
+    if(!muat().length)return;
+    if(confirm('Hapus semua booking tersimpan?')){simpanSemua([]);render();}
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oyen Tebak Hewan — Game Edukasi Anak</title>
+<meta name="description" content="Game tebak hewan dari siluetnya: 8 hewan, 10 ronde, skor dan timer.">
+<style>
+  :root{--navy:#14263d;--soft:#8fb4d9;--orange:#f59e0b;--bg:#f4f7fb;--card:#fff;--text:#1e2a38;--muted:#5b6b7d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:16px 20px;text-align:center}
+  header h1{font-size:22px} header h1 span{color:var(--orange)}
+  header p{color:#cfe0f0;font-size:14px}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+  .stats{display:flex;gap:12px;margin-bottom:18px}
+  .stat{flex:1;background:var(--card);border:1px solid #dbe4ee;border-radius:12px;padding:12px;text-align:center}
+  .stat b{font-size:22px;color:var(--navy);display:block}
+  .stat span{font-size:12px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid #dbe4ee;border-radius:14px;padding:22px;text-align:center}
+  .siluet{font-size:110px;line-height:1.2;filter:blur(7px) brightness(0);user-select:none}
+  .siluet.terbuka{filter:none;transition:filter .4s}
+  .petunjuk{color:var(--muted);font-size:15px;margin:8px 0 4px;min-height:24px}
+  .pilihan{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .pilihan button{padding:13px 10px;border:2px solid #dbe4ee;background:#fff;border-radius:10px;cursor:pointer;font-size:16px;font-family:inherit}
+  .pilihan button:hover:not(:disabled){border-color:var(--soft)}
+  .pilihan button:disabled{cursor:default}
+  .pilihan button.benar{border-color:#2e7d32;background:#e8f5e9;font-weight:700}
+  .pilihan button.salah{border-color:#c62828;background:#fdecea}
+  #umpan{font-size:17px;font-weight:700;min-height:28px;margin-top:14px}
+  .btn{background:var(--orange);color:#231600;font-weight:700;padding:12px 24px;border-radius:10px;border:0;cursor:pointer;font-size:16px;margin-top:14px}
+  .btn:hover{filter:brightness(1.08)}
+  .demo-note{background:#fff7e6;border:1px solid #f0d48a;color:#6b4e00;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:18px;text-align:left}
+  .cara{font-size:14px;color:var(--muted);text-align:left;margin-top:18px}
+  .cara li{margin-left:18px;margin-bottom:4px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header><h1>🐱 Oyen <span>Tebak Hewan</span></h1><p>Tebak hewan dari siluetnya — 10 ronde, 60 detik. Cocok untuk anak belajar nama hewan.</p></header>
+<main class="wrap">
+  <div class="demo-note">Game berjalan penuh di browser tanpa server — siluet memakai emoji yang diburamkan, bukan gambar hewan asli.</div>
+  <div class="stats">
+    <div class="stat"><b id="stRonde">0 / 10</b><span>Ronde</span></div>
+    <div class="stat"><b id="stSkor">0</b><span>Skor</span></div>
+    <div class="stat"><b id="stWaktu">60</b><span>Detik tersisa</span></div>
+  </div>
+  <div class="card" id="areaMain">
+    <div class="siluet" id="siluet">🐱</div>
+    <p class="petunjuk" id="petunjuk">Hewan apakah ini?</p>
+    <div class="pilihan" id="pilihan"></div>
+    <p id="umpan"></p>
+    <button class="btn" id="btnMulai" type="button">Mulai Bermain</button>
+  </div>
+  <ol class="cara">
+    <li>Tekan “Mulai Bermain” — siluet hewan muncul selama 60 detik.</li>
+    <li>Pilih jawaban dari 4 pilihan. Benar = +10 poin, salah = 0 dan jawaban benar ditunjukkan.</li>
+    <li>10 ronde selesai atau waktu habis — skor akhir tampil dan bisa main lagi.</li>
+  </ol>
+</main>
+<footer>Oyen Tebak Hewan<br>Kebijakan refund mengikuti Syarat & Ketentuan toko (toko.digipus-ai.my.id/syarat.html); pesanan dan pertanyaan via email digipus.ai@atomicmail.io.</footer>
+<script>
+(function(){
+  var HEWAN=[
+    {nama:'Kucing',emoji:'🐱',petunjuk:'Hewan ini mengeong dan suka tidur di tempat hangat.'},
+    {nama:'Anjing',emoji:'🐶',petunjuk:'Hewan ini menggonggong dan setia pada pemiliknya.'},
+    {nama:'Burung',emoji:'🐦',petunjuk:'Hewan ini bisa terbang dan berkicau di pagi hari.'},
+    {nama:'Ikan',emoji:'🐟',petunjuk:'Hewan ini hidup di air dan bernapas dengan insang.'},
+    {nama:'Kelinci',emoji:'🐰',petunjuk:'Hewan ini punya telinga panjang dan suka wortel.'},
+    {nama:'Hamster',emoji:'🐹',petunjuk:'Hewan kecil ini menyimpan makanan di pipinya.'},
+    {nama:'Kura-kura',emoji:'🐢',petunjuk:'Hewan ini berjalan pelan dan membawa rumahnya.'},
+    {nama:'Bebek',emoji:'🦆',petunjuk:'Hewan ini berenang dan bersuara kwek-kwek.'}
+  ];
+  var TOTAL_RONDE=10, DURASI=60;
+  var ronde=0, skor=0, sisa=DURASI, timer=null, berjalan=false, terkunci=false;
+  var elSiluet=document.getElementById('siluet');
+  var elPetunjuk=document.getElementById('petunjuk');
+  var elPilihan=document.getElementById('pilihan');
+  var elUmpan=document.getElementById('umpan');
+  var elMulai=document.getElementById('btnMulai');
+
+  function acak(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function perbarui(){
+    document.getElementById('stRonde').textContent=Math.min(ronde,TOTAL_RONDE)+' / '+TOTAL_RONDE;
+    document.getElementById('stSkor').textContent=skor;
+    document.getElementById('stWaktu').textContent=Math.max(sisa,0);
+  }
+  function rondeBaru(){
+    if(ronde>=TOTAL_RONDE){akhiri('Semua 10 ronde selesai!');return;}
+    terkunci=false;
+    var benar=HEWAN[Math.floor(Math.random()*HEWAN.length)];
+    var salah=acak(HEWAN.filter(function(h){return h.nama!==benar.nama;})).slice(0,3);
+    var opsi=acak([benar].concat(salah));
+    elSiluet.textContent=benar.emoji;
+    elSiluet.classList.remove('terbuka');
+    elPetunjuk.textContent=benar.petunjuk;
+    elUmpan.textContent='';
+    elPilihan.innerHTML='';
+    opsi.forEach(function(o){
+      var b=document.createElement('button');
+      b.type='button'; b.textContent=o.nama;
+      b.addEventListener('click',function(){
+        if(terkunci||!berjalan)return;
+        terkunci=true;
+        elSiluet.classList.add('terbuka');
+        elPilihan.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+        if(o.nama===benar.nama){skor+=10;b.classList.add('benar');elUmpan.textContent='Benar! +10 poin 🎉';}
+        else{b.classList.add('salah');elUmpan.textContent='Belum tepat — jawabannya '+benar.nama+'.';
+          elPilihan.querySelectorAll('button').forEach(function(x){if(x.textContent===benar.nama)x.classList.add('benar');});}
+        ronde++; perbarui();
+        setTimeout(function(){if(berjalan)rondeBaru();},1300);
+      });
+      elPilihan.appendChild(b);
+    });
+  }
+  function akhiri(pesan){
+    berjalan=false; clearInterval(timer); timer=null;
+    elPetunjuk.textContent=pesan;
+    elUmpan.textContent='Skor akhir kamu: '+skor+' dari 100.';
+    elMulai.style.display='inline-block';
+    elMulai.textContent='Main Lagi';
+    elPilihan.innerHTML='';
+  }
+  elMulai.addEventListener('click',function(){
+    ronde=0; skor=0; sisa=DURASI; berjalan=true;
+    elMulai.style.display='none';
+    perbarui(); rondeBaru();
+    clearInterval(timer);
+    timer=setInterval(function(){
+      sisa--; perbarui();
+      if(sisa<=0){akhiri('Waktu habis!');}
+    },1000);
+  });
+  perbarui();
+})();
+</script>
+</body>
+</html>

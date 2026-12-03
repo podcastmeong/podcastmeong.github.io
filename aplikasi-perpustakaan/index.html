@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Perpustakaan Kiki</title>
+<style>
+  :root{
+    --navy:#14263d; --navy2:#1e3a5c; --soft:#8fb4d9; --soft2:#dbe9f7;
+    --bg:#f4f7fb; --white:#ffffff; --text:#1c2b3a; --muted:#5b6b7d;
+    --green:#1e7a4c; --red:#b3261e; --amber:#8a5a00; --line:#d7e2ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0}
+  header p{margin:2px 0 0;font-size:12px;color:var(--soft)}
+  header button{background:transparent;border:1px solid var(--soft);color:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+  main{max-width:960px;margin:0 auto;padding:16px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:17px;color:var(--navy)}
+  h3{margin:16px 0 8px;font-size:15px;color:var(--navy)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:var(--soft2);border-radius:10px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:26px;color:var(--navy)}
+  .stat span{font-size:13px;color:var(--muted)}
+  .stat.warn b{color:var(--red)}
+  nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  nav.tabs button{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;color:var(--navy)}
+  nav.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:140px}
+  .btn{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:14px;margin-top:12px}
+  .btn.secondary{background:var(--soft);color:var(--navy)}
+  .btn.danger{background:var(--red)}
+  .btn.small{padding:6px 10px;font-size:13px;margin:0 4px 0 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--navy);font-size:13px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--soft2);color:var(--navy)}
+  .badge.late{background:#fde8e6;color:var(--red)}
+  .badge.ok{background:#e2f3e9;color:var(--green)}
+  .muted{color:var(--muted);font-size:13px}
+  .note{background:var(--soft2);border-left:4px solid var(--soft);padding:10px 12px;border-radius:6px;font-size:13px;margin-top:12px}
+  .hidden{display:none}
+  .tablewrap{overflow-x:auto}
+  #loginBox{max-width:420px;margin:60px auto 0}
+  #loginBox .logo{font-size:15px;color:var(--soft);margin-bottom:4px}
+  @media (max-width:560px){header h1{font-size:17px}th,td{font-size:13px}}
+</style>
+</head>
+<body>
+
+<!-- LAYAR LOGIN DEMO -->
+<div id="loginScreen">
+  <div id="loginBox" class="card">
+    <div class="logo">Perpustakaan Sekolah / Komunitas</div>
+    <h2 id="loginTitle">Aplikasi Perpustakaan Kiki</h2>
+    <p class="muted">Masuk untuk mengelola katalog buku, anggota, dan peminjaman.</p>
+    <label for="username">Nama pengguna</label>
+    <input id="username" type="text" autocomplete="username" placeholder="demo">
+    <label for="password">Kata sandi</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="demo">
+    <button class="btn" style="width:100%" onclick="login()">Masuk</button>
+    <p id="loginError" class="muted" style="color:var(--red)"></p>
+    <div class="note"><b>Akun demo:</b> nama pengguna <b>demo</b> — kata sandi <b>demo</b>.<br>Data demo tersimpan di peramban Anda (localStorage) dan bisa diatur ulang dari menu Pengaturan.</div>
+  </div>
+</div>
+
+<!-- APLIKASI -->
+<div id="appScreen" class="hidden">
+  <header>
+    <div>
+      <h1 id="appTitle">Aplikasi Perpustakaan Kiki</h1>
+      <p id="appSubtitle">Perpustakaan Sekolah / Komunitas</p>
+    </div>
+    <button onclick="logout()">Keluar</button>
+  </header>
+  <main>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dashboard" class="active" onclick="showTab('dashboard')">Dashboard</button>
+      <button data-tab="katalog" onclick="showTab('katalog')">Katalog Buku</button>
+      <button data-tab="anggota" onclick="showTab('anggota')">Anggota</button>
+      <button data-tab="pinjam" onclick="showTab('pinjam')">Peminjaman</button>
+      <button data-tab="laporan" onclick="showTab('laporan')">Laporan</button>
+      <button data-tab="pengaturan" onclick="showTab('pengaturan')">Pengaturan</button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="card">
+      <h2>Dashboard</h2>
+      <div class="grid">
+        <div class="stat"><b id="statBuku">0</b><span>Total Buku</span></div>
+        <div class="stat"><b id="statAnggota">0</b><span>Total Anggota</span></div>
+        <div class="stat"><b id="statPinjam">0</b><span>Sedang Dipinjam</span></div>
+        <div class="stat warn"><b id="statTerlambat">0</b><span>Terlambat</span></div>
+      </div>
+      <h3>Perlu perhatian</h3>
+      <div id="dashboardAlert" class="muted">Tidak ada pinjaman yang terlambat.</div>
+      <div class="note">Aturan contoh: masa pinjam 14 hari. Denda keterlambatan Rp1.000 per hari per buku.</div>
+    </section>
+
+    <!-- KATALOG -->
+    <section id="tab-katalog" class="card hidden">
+      <h2>Katalog Buku</h2>
+      <input id="cariBuku" type="search" placeholder="Cari judul, penulis, atau kategori..." oninput="renderKatalog()">
+      <h3 id="formBukuJudul">Tambah Buku</h3>
+      <input type="hidden" id="bukuId">
+      <div class="row">
+        <div><label for="bukuJudul">Judul</label><input id="bukuJudul" type="text"></div>
+        <div><label for="bukuPenulis">Penulis</label><input id="bukuPenulis" type="text"></div>
+      </div>
+      <div class="row">
+        <div><label for="bukuKategori">Kategori</label><input id="bukuKategori" type="text" placeholder="mis. Fiksi, Sains, Sejarah"></div>
+        <div><label for="bukuStok">Stok (eksemplar)</label><input id="bukuStok" type="number" min="0" value="1"></div>
+      </div>
+      <button class="btn" onclick="simpanBuku()">Simpan Buku</button>
+      <button class="btn secondary" onclick="resetFormBuku()">Batal</button>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Judul</th><th>Penulis</th><th>Kategori</th><th>Stok</th><th>Tersedia</th><th>Aksi</th></tr></thead>
+        <tbody id="tabelBuku"></tbody>
+      </table></div>
+    </section>
+
+    <!-- ANGGOTA -->
+    <section id="tab-anggota" class="card hidden">
+      <h2>Anggota</h2>
+      <h3>Tambah Anggota</h3>
+      <div class="row">
+        <div><label for="anggotaNama">Nama</label><input id="anggotaNama" type="text"></div>
+        <div><label for="anggotaKelas">Kelas / Kelompok</label><input id="anggotaKelas" type="text" placeholder="mis. Kelas 5A"></div>
+      </div>
+      <button class="btn" onclick="tambahAnggota()">Simpan Anggota</button>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Nama</th><th>Kelas / Kelompok</th><th>Pinjaman Aktif</th><th>Aksi</th></tr></thead>
+        <tbody id="tabelAnggota"></tbody>
+      </table></div>
+    </section>
+
+    <!-- PEMINJAMAN -->
+    <section id="tab-pinjam" class="card hidden">
+      <h2>Peminjaman</h2>
+      <h3>Pinjam Buku</h3>
+      <div class="row">
+        <div><label for="pinjamBuku">Buku</label><select id="pinjamBuku"></select></div>
+        <div><label for="pinjamAnggota">Anggota</label><select id="pinjamAnggota"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="pinjamTanggal">Tanggal pinjam</label><input id="pinjamTanggal" type="date"></div>
+        <div><label>Jatuh tempo (otomatis +14 hari)</label><input id="pinjamTempo" type="text" readonly></div>
+      </div>
+      <button class="btn" onclick="pinjamBuku()">Catat Peminjaman</button>
+      <p id="pinjamPesan" class="muted"></p>
+      <h3>Pinjaman Aktif</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Buku</th><th>Anggota</th><th>Pinjam</th><th>Jatuh Tempo</th><th>Status</th><th>Denda</th><th>Aksi</th></tr></thead>
+        <tbody id="tabelPinjam"></tbody>
+      </table></div>
+      <h3>Riwayat Pengembalian</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Buku</th><th>Anggota</th><th>Pinjam</th><th>Kembali</th><th>Denda Dibayar</th></tr></thead>
+        <tbody id="tabelRiwayat"></tbody>
+      </table></div>
+    </section>
+
+    <!-- LAPORAN -->
+    <section id="tab-laporan" class="card hidden">
+      <h2>Laporan</h2>
+      <h3>Pinjaman Aktif</h3>
+      <div id="laporanAktif" class="muted">Belum ada pinjaman aktif.</div>
+      <h3>Pinjaman Terlambat</h3>
+      <div id="laporanTerlambat" class="muted">Tidak ada pinjaman yang terlambat.</div>
+      <p class="muted">Denda dihitung Rp1.000 per hari keterlambatan per buku, dihitung dari tanggal jatuh tempo sampai tanggal kembali (atau hari ini bila belum kembali).</p>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="tab-pengaturan" class="card hidden">
+      <h2>Pengaturan</h2>
+      <label for="namaPerpus">Nama perpustakaan</label>
+      <input id="namaPerpus" type="text">
+      <button class="btn" onclick="simpanPengaturan()">Simpan Nama</button>
+      <h3>Data Demo</h3>
+      <p class="muted">Mengatur ulang akan mengembalikan 6 buku contoh, 3 anggota contoh, dan menghapus semua peminjaman.</p>
+      <button class="btn danger" onclick="resetData()">Atur Ulang Data Demo</button>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+var KEY = "perpustakaan-kiki-v1";
+var DENDA_PER_HARI = 1000;
+var MASA_PINJAM_HARI = 14;
+
+function dataAwal() {
+  return {
+    nama: "Aplikasi Perpustakaan Kiki",
+    buku: [
+      { id: "b1", judul: "Si Oyen Penjaga Kolam Ikan", penulis: "Tim Kiki", kategori: "Cerita Anak", stok: 5 },
+      { id: "b2", judul: "Belajar Membaca dengan Gembira", penulis: "Sari Lestari", kategori: "Pendidikan", stok: 4 },
+      { id: "b3", judul: "Petualangan di Hutan Hujan", penulis: "Budi Santoso", kategori: "Fiksi", stok: 3 },
+      { id: "b4", judul: "Sains Seru untuk Anak", penulis: "Dewi Anggraini", kategori: "Sains", stok: 6 },
+      { id: "b5", judul: "Sejarah Nusantara", penulis: "Agus Prasetyo", kategori: "Sejarah", stok: 2 },
+      { id: "b6", judul: "Kumpulan Puisi Sekolah", penulis: "Rina Marlina", kategori: "Puisi", stok: 3 }
+    ],
+    anggota: [
+      { id: "a1", nama: "Alya Putri", kelas: "Kelas 5A" },
+      { id: "a2", nama: "Bima Pratama", kelas: "Kelas 6B" },
+      { id: "a3", nama: "Citra Dewi", kelas: "Kelas 4C" }
+    ],
+    pinjaman: [],
+    riwayat: []
+  };
+}
+
+var db = load();
+
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var d = JSON.parse(raw); if (d && d.buku && d.anggota) return d; }
+  } catch (e) { /* localStorage tidak tersedia: pakai data awal di memori */ }
+  return dataAwal();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* abaikan */ }
+}
+function uid(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmtTanggal(iso) {
+  if (!iso) return "-";
+  var d = new Date(iso + "T00:00:00");
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+function fmtRupiah(n) { return "Rp" + Number(n || 0).toLocaleString("id-ID"); }
+function tambahHari(iso, hari) {
+  var d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate() + hari);
+  return d.toISOString().slice(0, 10);
+}
+function selisihHari(dariISO, sampaiISO) {
+  var a = new Date(dariISO + "T00:00:00"), b = new Date(sampaiISO + "T00:00:00");
+  return Math.floor((b - a) / 86400000);
+}
+function hariIniISO() { return new Date().toISOString().slice(0, 10); }
+
+/* --- Logika inti (dipakai UI dan bisa diuji dari node) --- */
+function pinjamanAktifBuku(bukuId) {
+  return db.pinjaman.filter(function (p) { return p.bukuId === bukuId; }).length;
+}
+function tersedia(buku) { return Math.max(0, buku.stok - pinjamanAktifBuku(buku.id)); }
+function hitungDenda(jatuhTempoISO, tanggalAcuanISO) {
+  var telat = selisihHari(jatuhTempoISO, tanggalAcuanISO || hariIniISO());
+  return telat > 0 ? telat * DENDA_PER_HARI : 0;
+}
+function hariTerlambat(jatuhTempoISO, tanggalAcuanISO) {
+  var t = selisihHari(jatuhTempoISO, tanggalAcuanISO || hariIniISO());
+  return t > 0 ? t : 0;
+}
+function buatPinjaman(bukuId, anggotaId, tanggalISO) {
+  var buku = db.buku.find(function (b) { return b.id === bukuId; });
+  if (!buku) return { ok: false, pesan: "Buku tidak ditemukan." };
+  if (tersedia(buku) <= 0) return { ok: false, pesan: "Stok buku habis — semua eksemplar sedang dipinjam." };
+  var anggota = db.anggota.find(function (a) { return a.id === anggotaId; });
+  if (!anggota) return { ok: false, pesan: "Anggota tidak ditemukan." };
+  var p = { id: uid("p"), bukuId: bukuId, anggotaId: anggotaId, tanggalPinjam: tanggalISO, jatuhTempo: tambahHari(tanggalISO, MASA_PINJAM_HARI) };
+  db.pinjaman.push(p);
+  save();
+  return { ok: true, pinjaman: p };
+}
+function kembalikanPinjaman(pinjamanId, tanggalKembaliISO) {
+  var i = db.pinjaman.findIndex(function (p) { return p.id === pinjamanId; });
+  if (i < 0) return { ok: false, pesan: "Pinjaman tidak ditemukan." };
+  var p = db.pinjaman[i];
+  var kembali = tanggalKembaliISO || hariIniISO();
+  var denda = hitungDenda(p.jatuhTempo, kembali);
+  db.pinjaman.splice(i, 1);
+  db.riwayat.unshift({ id: p.id, bukuId: p.bukuId, anggotaId: p.anggotaId, tanggalPinjam: p.tanggalPinjam, tanggalKembali: kembali, denda: denda });
+  save();
+  return { ok: true, denda: denda };
+}
+
+/* --- Login --- */
+function login() {
+  var u = document.getElementById("username").value.trim();
+  var p = document.getElementById("password").value.trim();
+  if (u === "demo" && p === "demo") {
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    document.getElementById("loginError").textContent = "";
+    renderSemua();
+  } else {
+    document.getElementById("loginError").textContent = "Nama pengguna atau kata sandi salah. Akun demo: demo / demo.";
+  }
+}
+function logout() {
+  document.getElementById("appScreen").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+  document.getElementById("password").value = "";
+}
+
+function showTab(nama) {
+  ["dashboard", "katalog", "anggota", "pinjam", "laporan", "pengaturan"].forEach(function (t) {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== nama);
+  });
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.classList.toggle("active", b.dataset.tab === nama);
+  });
+  if (nama === "dashboard") renderDashboard();
+  if (nama === "katalog") renderKatalog();
+  if (nama === "anggota") renderAnggota();
+  if (nama === "pinjam") renderPinjam();
+  if (nama === "laporan") renderLaporan();
+  if (nama === "pengaturan") document.getElementById("namaPerpus").value = db.nama;
+}
+
+/* --- Dashboard --- */
+function renderDashboard() {
+  var aktif = db.pinjaman.length;
+  var terlambat = db.pinjaman.filter(function (p) { return hariTerlambat(p.jatuhTempo) > 0; });
+  document.getElementById("statBuku").textContent = db.buku.length;
+  document.getElementById("statAnggota").textContent = db.anggota.length;
+  document.getElementById("statPinjam").textContent = aktif;
+  document.getElementById("statTerlambat").textContent = terlambat.length;
+  var el = document.getElementById("dashboardAlert");
+  if (!terlambat.length) { el.textContent = "Tidak ada pinjaman yang terlambat."; return; }
+  el.innerHTML = terlambat.map(function (p) {
+    var b = db.buku.find(function (x) { return x.id === p.bukuId; }) || {};
+    var a = db.anggota.find(function (x) { return x.id === p.anggotaId; }) || {};
+    return "<div>&bull; <b>" + esc(b.judul || "?") + "</b> — " + esc(a.nama || "?") +
+      " — terlambat " + hariTerlambat(p.jatuhTempo) + " hari (denda " + fmtRupiah(hitungDenda(p.jatuhTempo)) + ").</div>";
+  }).join("");
+}
+
+/* --- Katalog --- */
+function renderKatalog() {
+  var q = (document.getElementById("cariBuku").value || "").toLowerCase();
+  var list = db.buku.filter(function (b) {
+    return !q || (b.judul + " " + b.penulis + " " + b.kategori).toLowerCase().indexOf(q) >= 0;
+  });
+  document.getElementById("tabelBuku").innerHTML = list.map(function (b) {
+    return "<tr><td>" + esc(b.judul) + "</td><td>" + esc(b.penulis) + "</td><td>" + esc(b.kategori) + "</td>" +
+      "<td>" + b.stok + "</td><td>" + tersedia(b) + "</td>" +
+      "<td><button class='btn small' onclick='editBuku(\"" + b.id + "\")'>Ubah</button>" +
+      "<button class='btn small danger' onclick='hapusBuku(\"" + b.id + "\")'>Hapus</button></td></tr>";
+  }).join("") || "<tr><td colspan='6' class='muted'>Tidak ada buku yang cocok.</td></tr>";
+}
+function resetFormBuku() {
+  document.getElementById("bukuId").value = "";
+  document.getElementById("bukuJudul").value = "";
+  document.getElementById("bukuPenulis").value = "";
+  document.getElementById("bukuKategori").value = "";
+  document.getElementById("bukuStok").value = 1;
+  document.getElementById("formBukuJudul").textContent = "Tambah Buku";
+}
+function simpanBuku() {
+  var judul = document.getElementById("bukuJudul").value.trim();
+  var penulis = document.getElementById("bukuPenulis").value.trim();
+  var kategori = document.getElementById("bukuKategori").value.trim() || "Umum";
+  var stok = Math.max(0, parseInt(document.getElementById("bukuStok").value, 10) || 0);
+  if (!judul || !penulis) { alert("Judul dan penulis wajib diisi."); return; }
+  var id = document.getElementById("bukuId").value;
+  if (id) {
+    var b = db.buku.find(function (x) { return x.id === id; });
+    if (b) { b.judul = judul; b.penulis = penulis; b.kategori = kategori; b.stok = stok; }
+  } else {
+    db.buku.push({ id: uid("b"), judul: judul, penulis: penulis, kategori: kategori, stok: stok });
+  }
+  save(); resetFormBuku(); renderKatalog(); renderDashboard();
+}
+function editBuku(id) {
+  var b = db.buku.find(function (x) { return x.id === id; });
+  if (!b) return;
+  document.getElementById("bukuId").value = b.id;
+  document.getElementById("bukuJudul").value = b.judul;
+  document.getElementById("bukuPenulis").value = b.penulis;
+  document.getElementById("bukuKategori").value = b.kategori;
+  document.getElementById("bukuStok").value = b.stok;
+  document.getElementById("formBukuJudul").textContent = "Ubah Buku";
+  document.getElementById("bukuJudul").focus();
+}
+function hapusBuku(id) {
+  if (pinjamanAktifBuku(id) > 0) { alert("Buku masih dipinjam — kembalikan dulu sebelum menghapus."); return; }
+  if (!confirm("Hapus buku ini?")) return;
+  db.buku = db.buku.filter(function (b) { return b.id !== id; });
+  save(); renderKatalog(); renderDashboard();
+}
+
+/* --- Anggota --- */
+function renderAnggota() {
+  document.getElementById("tabelAnggota").innerHTML = db.anggota.map(function (a) {
+    var aktif = db.pinjaman.filter(function (p) { return p.anggotaId === a.id; }).length;
+    return "<tr><td>" + esc(a.nama) + "</td><td>" + esc(a.kelas) + "</td><td>" + aktif + "</td>" +
+      "<td><button class='btn small danger' onclick='hapusAnggota(\"" + a.id + "\")'>Hapus</button></td></tr>";
+  }).join("") || "<tr><td colspan='4' class='muted'>Belum ada anggota.</td></tr>";
+}
+function tambahAnggota() {
+  var nama = document.getElementById("anggotaNama").value.trim();
+  var kelas = document.getElementById("anggotaKelas").value.trim();
+  if (!nama) { alert("Nama anggota wajib diisi."); return; }
+  db.anggota.push({ id: uid("a"), nama: nama, kelas: kelas || "-" });
+  save();
+  document.getElementById("anggotaNama").value = "";
+  document.getElementById("anggotaKelas").value = "";
+  renderAnggota(); renderDashboard();
+}
+function hapusAnggota(id) {
+  if (db.pinjaman.some(function (p) { return p.anggotaId === id; })) {
+    alert("Anggota masih punya pinjaman aktif — kembalikan dulu sebelum menghapus."); return;
+  }
+  if (!confirm("Hapus anggota ini?")) return;
+  db.anggota = db.anggota.filter(function (a) { return a.id !== id; });
+  save(); renderAnggota(); renderDashboard();
+}
+
+/* --- Peminjaman --- */
+function isiSelectPinjam() {
+  var sb = document.getElementById("pinjamBuku");
+  sb.innerHTML = db.buku.map(function (b) {
+    return "<option value='" + b.id + "'>" + esc(b.judul) + " (tersedia " + tersedia(b) + ")</option>";
+  }).join("");
+  var sa = document.getElementById("pinjamAnggota");
+  sa.innerHTML = db.anggota.map(function (a) {
+    return "<option value='" + a.id + "'>" + esc(a.nama) + " — " + esc(a.kelas) + "</option>";
+  }).join("");
+  var tgl = document.getElementById("pinjamTanggal");
+  if (!tgl.value) tgl.value = hariIniISO();
+  perbaruiTempo();
+}
+function perbaruiTempo() {
+  var t = document.getElementById("pinjamTanggal").value;
+  document.getElementById("pinjamTempo").value = t ? fmtTanggal(tambahHari(t, MASA_PINJAM_HARI)) : "-";
+}
+function pinjamBuku() {
+  var hasil = buatPinjaman(
+    document.getElementById("pinjamBuku").value,
+    document.getElementById("pinjamAnggota").value,
+    document.getElementById("pinjamTanggal").value || hariIniISO()
+  );
+  var el = document.getElementById("pinjamPesan");
+  if (!hasil.ok) { el.textContent = hasil.pesan; el.style.color = "var(--red)"; return; }
+  el.textContent = "Peminjaman dicatat. Jatuh tempo " + fmtTanggal(hasil.pinjaman.jatuhTempo) + ".";
+  el.style.color = "var(--green)";
+  renderPinjam(); renderDashboard();
+}
+function kembalikan(id) {
+  var hasil = kembalikanPinjaman(id);
+  if (!hasil.ok) { alert(hasil.pesan); return; }
+  alert(hasil.denda > 0
+    ? "Buku dikembalikan. Denda keterlambatan " + fmtRupiah(hasil.denda) + "."
+    : "Buku dikembalikan tepat waktu. Tidak ada denda.");
+  renderPinjam(); renderDashboard();
+}
+function namaBuku(id) { var b = db.buku.find(function (x) { return x.id === id; }); return b ? b.judul : "(buku dihapus)"; }
+function namaAnggota(id) { var a = db.anggota.find(function (x) { return x.id === id; }); return a ? a.nama : "(anggota dihapus)"; }
+function renderPinjam() {
+  isiSelectPinjam();
+  document.getElementById("tabelPinjam").innerHTML = db.pinjaman.map(function (p) {
+    var telat = hariTerlambat(p.jatuhTempo);
+    var status = telat > 0
+      ? "<span class='badge late'>Terlambat " + telat + " hari</span>"
+      : "<span class='badge ok'>Dipinjam</span>";
+    return "<tr><td>" + esc(namaBuku(p.bukuId)) + "</td><td>" + esc(namaAnggota(p.anggotaId)) + "</td>" +
+      "<td>" + fmtTanggal(p.tanggalPinjam) + "</td><td>" + fmtTanggal(p.jatuhTempo) + "</td>" +
+      "<td>" + status + "</td><td>" + fmtRupiah(hitungDenda(p.jatuhTempo)) + "</td>" +
+      "<td><button class='btn small' onclick='kembalikan(\"" + p.id + "\")'>Kembalikan</button></td></tr>";
+  }).join("") || "<tr><td colspan='7' class='muted'>Belum ada pinjaman aktif.</td></tr>";
+  document.getElementById("tabelRiwayat").innerHTML = db.riwayat.map(function (r) {
+    return "<tr><td>" + esc(namaBuku(r.bukuId)) + "</td><td>" + esc(namaAnggota(r.anggotaId)) + "</td>" +
+      "<td>" + fmtTanggal(r.tanggalPinjam) + "</td><td>" + fmtTanggal(r.tanggalKembali) + "</td>" +
+      "<td>" + fmtRupiah(r.denda) + "</td></tr>";
+  }).join("") || "<tr><td colspan='5' class='muted'>Belum ada pengembalian.</td></tr>";
+}
+
+/* --- Laporan --- */
+function renderLaporan() {
+  var aktif = document.getElementById("laporanAktif");
+  aktif.innerHTML = db.pinjaman.length ? db.pinjaman.map(function (p) {
+    return "<div>&bull; <b>" + esc(namaBuku(p.bukuId)) + "</b> — " + esc(namaAnggota(p.anggotaId)) +
+      " — pinjam " + fmtTanggal(p.tanggalPinjam) + ", jatuh tempo " + fmtTanggal(p.jatuhTempo) + ".</div>";
+  }).join("") : "Belum ada pinjaman aktif.";
+  var terlambat = db.pinjaman.filter(function (p) { return hariTerlambat(p.jatuhTempo) > 0; });
+  var tel = document.getElementById("laporanTerlambat");
+  tel.innerHTML = terlambat.length ? terlambat.map(function (p) {
+    return "<div>&bull; <b>" + esc(namaBuku(p.bukuId)) + "</b> — " + esc(namaAnggota(p.anggotaId)) +
+      " — terlambat " + hariTerlambat(p.jatuhTempo) + " hari, denda berjalan " + fmtRupiah(hitungDenda(p.jatuhTempo)) + ".</div>";
+  }).join("") : "Tidak ada pinjaman yang terlambat.";
+}
+
+/* --- Pengaturan --- */
+function simpanPengaturan() {
+  var nama = document.getElementById("namaPerpus").value.trim();
+  if (!nama) { alert("Nama perpustakaan tidak boleh kosong."); return; }
+  db.nama = nama;
+  save();
+  terapkanNama();
+  alert("Nama perpustakaan disimpan.");
+}
+function terapkanNama() {
+  document.title = db.nama;
+  document.getElementById("appTitle").textContent = db.nama;
+  document.getElementById("loginTitle").textContent = db.nama;
+}
+function resetData() {
+  if (!confirm("Atur ulang semua data ke contoh awal? Peminjaman yang ada akan hilang.")) return;
+  db = dataAwal();
+  save();
+  terapkanNama();
+  renderSemua();
+  alert("Data demo diatur ulang.");
+}
+
+function renderSemua() {
+  terapkanNama();
+  renderDashboard(); renderKatalog(); renderAnggota(); renderPinjam(); renderLaporan();
+  document.getElementById("namaPerpus").value = db.nama;
+}
+
+document.getElementById("pinjamTanggal").addEventListener("change", perbaruiTempo);
+document.getElementById("password").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") login();
+});
+terapkanNama();
+</script>
+<p style="text-align:center;font-size:13px;color:#5b6b7d;padding:0 16px 24px">Kebijakan refund mengikuti Syarat & Ketentuan toko (toko.digipus-ai.my.id/syarat.html); pesanan dan pertanyaan via email digipus.ai@atomicmail.io.</p>
+</body>
+</html>
